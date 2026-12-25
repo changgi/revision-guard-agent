@@ -1,0 +1,116 @@
+{
+  "schema": "verify-report.v1",
+  "project": "/workspace/repos/revision-guard-agent",
+  "name": "revision-guard-agent",
+  "stack": "other",
+  "started_at": "2026-12-25T17:18:08",
+  "build": [
+    {
+      "command": "node --check engine/guard.js && node --check engine/policy.js && node --check engine/baseline.js && node --check app/app.js && node --check server/server.mjs",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "seconds": 0.129,
+      "timed_out": false,
+      "ok": true
+    }
+  ],
+  "launch": {
+    "command": "HOST=127.0.0.1 PORT=8787 node server/server.mjs",
+    "health_url": "http://127.0.0.1:8787/api/health",
+    "ready": true,
+    "ready_ms": 220,
+    "last_error": null
+  },
+  "checks": [
+    {
+      "command": "curl -s http://127.0.0.1:8787/api/health",
+      "exit_code": 0,
+      "stdout": "{\"ok\":true,\"service\":\"revision-guard-agent\",\"version\":\"1.0.0\",\"scenarios\":30,\"activeRules\":2}",
+      "stderr": "",
+      "seconds": 0.024,
+      "timed_out": false,
+      "name": "health-ok",
+      "ok": true,
+      "why": "ok"
+    },
+    {
+      "command": "curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:8787/",
+      "exit_code": 0,
+      "stdout": "200",
+      "stderr": "",
+      "seconds": 0.024,
+      "timed_out": false,
+      "name": "index-200",
+      "ok": true,
+      "why": "ok"
+    },
+    {
+      "command": "curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:8787/app/app.js",
+      "exit_code": 0,
+      "stdout": "200",
+      "stderr": "",
+      "seconds": 0.016,
+      "timed_out": false,
+      "name": "app-js-200",
+      "ok": true,
+      "why": "ok"
+    },
+    {
+      "command": "curl -s http://127.0.0.1:8787/api/scenarios | head -c 40",
+      "exit_code": 0,
+      "stdout": "{\"count\":30,\"scenarios\":[{\"id\":\"S01\",\"ti",
+      "stderr": "",
+      "seconds": 0.009,
+      "timed_out": false,
+      "name": "scenarios-api",
+      "ok": true,
+      "why": "ok"
+    },
+    {
+      "command": "npm test",
+      "exit_code": 0,
+      "stdout": "\n> revision-guard-agent@1.0.0 test\n> node --test tests/*.test.mjs\n\n✔ parseInstruction — 따옴표 둘 바꾸기 (1.835992ms)\n✔ parseInstruction — 「」 괄호와 화살표 (0.36656ms)\n✔ parseInstruction — 따옴표 없는 \"A을 B로 바꿔\" 는 원문에서 대상을 줄여 찾는다 (1.423011ms)\n✔ parseInstruction — 삭제·추가 (0.16413ms)\n✔ alignUnits — 공백만 달라도 modified 단위로 남긴다 (3.739113ms)\n✔ analyzeRevision — trace 는 9단계 도구 호출과 데이터를 남긴다 (5.674324ms)\n✔ analyzeRevision — 조용히 넘길 변경(오탈자·서식·말투·동의어)은 alert 로 올리지 않는다 (4.117283ms)\n✔ analyzeRevision — S25 는 반영 1건 + 조용히 3건(서식·동의어·말투) (1.545201ms)\n✔ analyzeRevision — 부분 반영(S05)·불일치(S06)를 구분한다 (1.076821ms)\n✔ analyzeRevision — 부정 뒤집힘·반의어·고유명사·수치 훼손을 meaning_damage 로 잡는다 (2.184742ms)\n✔ analyzeRevision — 코드 시나리오는 줄 단위로 비교한다 (0.75663ms)\n✔ 학습 규칙 없이도 30개 코퍼스의 정답 경고를 모두 잡는다 (재현율 1) (20.255965ms)\n✔ 학습 규칙(에피소드 3건) 후 — 오탐 1건만 남고 미탐 0건 (82.887529ms)\n✔ Baseline 은 에이전트보다 정밀도·재현율이 확실히 낮다 (9.394587ms)\n✔ nextRuleId — 기존 번호 다음으로 (3.256362ms)\n✔ buildRuleCandidate — style_ok 는 분류 전체(paraphrase) 규칙으로 (9.275507ms)\n✔ buildRuleCandidate — this_only 는 그 시나리오·그 문장 한 곳에만 (1.081731ms)\n✔ validateCandidate — 표현 다듬기 규칙: 오탐 3건 감소, 미탐 0건 → 통과 (46.290853ms)\n✔ validateCandidate — 수치 훼손 경고를 넘기면 미탐 1건 → 차단 (15.641171ms)\n✔ validateCandidate — 효과가 없는 규칙(format_ok 을 조용한 분류에)은 차단 (14.476321ms)\n✔ learnFromEpisodes — 2건 활성 · 1건 차단, 차단 규칙은 판단에 적용되지 않는다 (48.735475ms)\n✔ 결정성 — 같은 입력·같은 규칙이면 몇 번을 돌려도 같은 결과 (1.211801ms)\n✔ GET /api/health — ok·버전·시나리오 30·활성 규칙 2 (250.022889ms)\n✔ 정적 파일 — / · /app/app.js · /reports/benchmark.js 200 (7.454925ms)\n✔ GET /api/scenarios — 30개 원문·지시·정답 (2.288372ms)\n✔ POST /api/analyze — 시나리오와 ad hoc 텍스트 모두 (4.896684ms)\n✔ POST /api/compare — 에이전트 vs Baseline 같은 시나리오 채점 (4.610053ms)\n✔ HITL — 거절하면 규칙 후보와 회귀시험 결과를 돌려주고, 통과한 것만 활성화 (82.535739ms)\n✔ POST /api/decide — 없는 경고는 404 (2.495302ms)\n✔ squeeze — 공백·문장부호를 걷어낸다 (2.000161ms)\n✔ similarity / levenshtein — 0..1 (0.470401ms)\n✔ fuzzyContains — 살짝 다른 문구도 찾는다 (0.9431ms)\n✔ splitSentences — 날짜 점 표기(2026. 12. 20.)에서 자르지 않는다 (0.558961ms)\n✔ splitSentences — 코드는 줄 단위 (0.69367ms)\n✔ extractNumbers — 금액·날짜·단위를 같은 꼴로 (0.772881ms)\n✔ normalizeFormat — 날짜 표기만 다르면 같아진다 (0.44119ms)\n✔ normalizeDates — ISO 꼴 (0.21943ms)\n✔ multisetDiff — 사라진 수치·새 수치 (0.293831ms)\n✔ countPhrase — 겹치지 않게 센다 (0.21911ms)\n✔ charDiff — 지운 글과 더한 글 (0.3628ms)\n✔ negationSignature — 부정 표현이 바뀌면 다르다 (0.20539ms)\n✔ entityTokens — (주)법인명·영문 이름·따옴표 말 (0.768561ms)\nℹ tests 42\nℹ suites 0\nℹ pass 42\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 542.019398\n",
+      "stderr": "",
+      "seconds": 0.815,
+      "timed_out": false,
+      "name": "unit-tests",
+      "ok": true,
+      "why": "ok"
+    },
+    {
+      "command": "node scripts/benchmark.mjs --gate --no-write",
+      "exit_code": 0,
+      "stdout": "\nbenchmark repeat 7 (--no-write: reports/ 그대로)\nPASS  agentLearned recall == 1\nPASS  agentLearned precision >= 0.95\nPASS  agentLearned F1 > baseline F1 + 0.25\nPASS  agentLearned F1 > agentBase F1 (학습 효과)\nPASS  baseline has misses (baseline < agent)\nPASS  learning: 2 accepted, 1 blocked\n",
+      "stderr": "",
+      "seconds": 0.2,
+      "timed_out": false,
+      "name": "benchmark-gate",
+      "ok": true,
+      "why": "ok"
+    },
+    {
+      "command": "python3 scripts/verify_doc_sync.py --gate",
+      "exit_code": 0,
+      "stdout": "문서-수치 대조: 52/52 통과 · 어긋남 0\n",
+      "stderr": "",
+      "seconds": 0.042,
+      "timed_out": false,
+      "name": "doc-sync",
+      "ok": true,
+      "why": "ok"
+    }
+  ],
+  "budgets": {
+    "ready_ms": {
+      "limit": 1500,
+      "measured": 220,
+      "ok": true
+    }
+  },
+  "unmeasured_budgets": [
+    "ci_p90_minutes"
+  ],
+  "verdict": "PASS",
+  "seconds": 1.48
+}
