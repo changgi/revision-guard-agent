@@ -17,7 +17,7 @@
 | AI 티 정적 스캔 (`slop_scan.py`) | 파일 11 · **fail 0 · warn 0 · info 0** | `python3 …/ui-craft-harness/scripts/slop_scan.py check --path .` |
 | UI Craft 감사 (`audit_ui_craft.py`, 라이브) | **100.0 A+** · core 6/6 · extended 9/9 · release gate ok (failed 0 · warned 0) | `python3 …/audit_ui_craft.py --url https://changgi.github.io/revision-guard-agent/` |
 | GitHub Actions CI | **success** — run `51753568221` 14초(첫 워크플로) · run `51753835102` 21초(최신) | https://github.com/changgi/revision-guard-agent/actions/runs/51753835102 |
-| GitHub Pages | **success** — pages build `51753833381` · 라이브 `/` **200**, 11,622 B · `/app/app.js` 200 · `/reports/benchmark.js` 200 | https://changgi.github.io/revision-guard-agent/ |
+| GitHub Pages | **success** — pages build `51753833381` · 라이브 `/` **200**, 12,532 B(OG 카드 반영 후) · `/app/app.js` 200 · `/reports/benchmark.js` 200 | https://changgi.github.io/revision-guard-agent/ |
 
 ## 2. 벤치마크 실측 (7회 반복 평균 · 시스템당 210회 실행)
 
