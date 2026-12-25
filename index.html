@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>수정 검수관 — Revision Guard</title>
+<meta name="description" content="수정 지시 세트와 v1→v2 수정본을 대조해 빠진 수정, 부탁 안 한 변경, 수치 훼손을 적발하고 조용히 넘길 일과 사람에게 물을 일을 가릅니다." />
+<meta name="theme-color" content="#1c1a16" />
+<meta property="og:title" content="수정 검수관 — Revision Guard" />
+<meta property="og:description" content="수정본에서 빠진 수정과 부탁 안 한 변경을 찾는 검수 에이전트. 거절 이유는 규칙이 되고, 과거 사례로 회귀시험을 통과해야만 활성화됩니다." />
+<meta property="og:type" content="website" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23b23a1e'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='19' fill='%23fffdf8'%3ER%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./app/styles.css" />
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#analyze" aria-label="수정 검수관 홈">
+      <span class="mark" aria-hidden="true">R</span>
+      <span class="name">수정 검수관</span>
+      <span class="sub">Revision Guard</span>
+    </a>
+    <nav class="nav" aria-label="화면 이동">
+      <a href="#analyze" data-view-link="analyze">검수</a>
+      <a href="#replay" data-view-link="replay">재생</a>
+      <a href="#rules" data-view-link="rules">규칙</a>
+      <a href="#benchmark" data-view-link="benchmark">벤치마크</a>
+      <a href="#how" data-view-link="how">작동 방식</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ── 검수 ── -->
+  <section class="view" id="view-analyze" aria-labelledby="h-analyze">
+    <div class="hero">
+      <div>
+        <span class="eyebrow">타산지석 1호 · 수정 검수 에이전트</span>
+        <h1 id="h-analyze">수정본에서 빠진 수정, 부탁 안 한 변경을 찾습니다</h1>
+        <p class="lede">수정 지시 세트와 원본 v1, 수정본 v2를 대조합니다. 요청했는데 빠진 항목, 요청하지 않았는데 바뀐 항목, 지시 없이 바뀐 수치를 짚고 — 오탈자·서식·동의어처럼 조용히 넘길 일과 사람에게 물을 일을 가릅니다.</p>
+      </div>
+      <div class="stat-strip" id="hero-stats" aria-label="벤치마크 요약"></div>
+    </div>
+
+    <div class="workbench">
+      <aside>
+        <div class="panel-head tight">
+          <h2 class="h-sm">검수할 시나리오</h2>
+          <span class="note" id="scenario-count-note">30개</span>
+        </div>
+        <div class="scenario-list" id="scenario-list" role="group" aria-label="시나리오 목록"></div>
+      </aside>
+
+      <div>
+        <div class="panel" id="scenario-panel">
+          <div class="panel-head">
+            <div>
+              <h2 id="sc-title" class="h-md">시나리오를 고르세요</h2>
+              <div class="note" id="sc-meta"></div>
+            </div>
+            <div class="actions" style="margin-top: 0">
+              <button class="btn accent" id="run-btn" type="button">검수 실행</button>
+              <button class="btn ghost" id="reset-state-btn" type="button" title="브라우저에 저장한 학습 규칙과 결정을 지우고 처음 상태로">학습 초기화</button>
+            </div>
+          </div>
+          <div id="sc-instructions"></div>
+          <div class="doc-grid doc-grid-gap" id="sc-docs"></div>
+        </div>
+
+        <div id="result-root" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 재생 ── -->
+  <section class="view" id="view-replay" aria-labelledby="h-replay" hidden>
+    <div class="panel-head" class="mb-20">
+      <div>
+        <span class="eyebrow">실행 기록 · Trace</span>
+        <h2 id="h-replay" class="h-lg">판단 과정을 한 단계씩 재생합니다</h2>
+        <p class="hint" id="replay-scenario-note"></p>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="replay-play" type="button">재생</button>
+        <button class="btn" id="replay-prev" type="button">이전</button>
+        <button class="btn" id="replay-next" type="button">다음</button>
+      </div>
+    </div>
+    <div class="replay-wrap">
+      <div class="timeline">
+        <div class="replay-controls">
+          <input class="scrub" id="replay-scrub" type="range" min="0" max="8" value="0" aria-label="단계 위치" />
+          <span class="tl-ms" id="replay-pos">1 / 9</span>
+        </div>
+        <div id="timeline-list" role="list"></div>
+      </div>
+      <div class="replay-stage" id="replay-stage"></div>
+    </div>
+  </section>
+
+  <!-- ── 규칙 ── -->
+  <section class="view" id="view-rules" aria-labelledby="h-rules" hidden>
+    <div class="panel-head" class="mb-20">
+      <div>
+        <span class="eyebrow">거절 이유 → 규칙 → 회귀시험</span>
+        <h2 id="h-rules" class="h-lg">거절은 규칙이 되고, 회귀시험을 통과해야 살아남습니다</h2>
+        <p class="hint">경고를 거절하면 구조화된 규칙 후보가 만들어집니다. 과거 벤치마크 30개 시나리오 전체에 다시 돌려 <b>오탐은 줄고 미탐은 0건</b>일 때만 활성화합니다.</p>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" id="rules-reset-btn" type="button">학습 초기화</button>
+      </div>
+    </div>
+    <div class="section-title">활성 규칙 <span class="count" id="active-count"></span></div>
+    <div id="active-rules"></div>
+    <div class="section-title">차단된 후보 <span class="count" id="blocked-count"></span></div>
+    <div id="blocked-rules"></div>
+    <div class="section-title">학습 기록 <span class="count">스크립트 에피소드 3건</span></div>
+    <div id="learning-log"></div>
+    <div class="section-title">사람의 결정 기록 <span class="count" id="decision-count"></span></div>
+    <div id="decision-log"></div>
+  </section>
+
+  <!-- ── 벤치마크 ── -->
+  <section class="view" id="view-benchmark" aria-labelledby="h-benchmark" hidden>
+    <div class="panel-head" class="mb-20">
+      <div>
+        <span class="eyebrow">단순 규칙 Baseline 대비 실측</span>
+        <h2 id="h-benchmark" class="h-lg">키워드·줄 diff와 무엇이 다른가</h2>
+        <p class="hint" id="bench-note"></p>
+      </div>
+    </div>
+    <div id="bench-root"></div>
+  </section>
+
+  <!-- ── 작동 방식 ── -->
+  <section class="view" id="view-how" aria-labelledby="h-how" hidden>
+    <div class="panel-head" class="mb-20">
+      <div>
+        <span class="eyebrow">5대 필승 구조</span>
+        <h2 id="h-how" class="h-lg">한 가지 수고만 덜어 줍니다</h2>
+        <p class="hint">“수정본이 돌아왔는데, 시킨 대로 됐는지 일일이 대조하느라 30분이 날아간다” — 이 한 가지 고통만 겨냥합니다.</p>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step-card"><span class="n">01</span><h3>고통 1점</h3><p>문서·계약서·공고·코드 수정본의 누락된 수정과 부탁 안 한 변경 적발. 그 외 기능은 두지 않습니다.</p></div>
+      <div class="step-card"><span class="n">02</span><h3>Quiet vs Alert + HITL</h3><p>오탈자·표기 서식·합의된 말투·허용 동의어는 조용히 기록합니다. 누락·무단 변경·수치 훼손은 사람에게 승인/거절을 묻습니다.</p></div>
+      <div class="step-card"><span class="n">03</span><h3>거절 → 규칙 → 회귀시험</h3><p>거절 사유를 규칙 후보로 만들고, 과거 30개 시나리오 전체로 미탐 0건·오탐 감소를 확인한 뒤에만 활성화합니다.</p></div>
+      <div class="step-card"><span class="n">04</span><h3>Baseline 실측 비교</h3><p>키워드·줄 단위 diff 기준선과 같은 코퍼스에서 정밀도·재현율·F1·오탐·지연을 7회 반복 측정해 표로 남겼습니다.</p></div>
+      <div class="step-card"><span class="n">05</span><h3>Trace + Replay</h3><p>지시 해석부터 HITL 승인 요청까지 9단계 판단과 도구 호출을 타임라인으로 재생합니다.</p></div>
+    </div>
+    <div class="two-col" style="margin-top: 20px">
+      <div class="panel">
+        <h2 style="font-size: 20px; margin-bottom: 12px">판단 파이프라인 9단계</h2>
+        <ul class="kv">
+          <li><span class="k">1 parse_instructions</span><span>지시 세트를 바꾸기·삭제·추가 요구사항으로 구조화</span></li>
+          <li><span class="k">2 align_revision</span><span>v1→v2 문장(코드는 줄) 정렬, 바뀐 단위 추출</span></li>
+          <li><span class="k">3 extract_evidence</span><span>바뀐 문장마다 글자 단위 차이(지워진 글·더한 글)</span></li>
+          <li><span class="k">4 match_requirements</span><span>지시별 반영·누락·부분 반영·불일치 판정</span></li>
+          <li><span class="k">5 scan_integrity</span><span>지시 없이 달라진 수치 대조</span></li>
+          <li><span class="k">6 classify_changes</span><span>지시 밖 변경을 부정·반의어·고유명사·수치·오탈자·서식·말투·동의어·표현 다듬기·재작성으로 분류</span></li>
+          <li><span class="k">7 load_policy</span><span>기본 조용 규칙 4종과 학습 규칙 불러오기</span></li>
+          <li><span class="k">8 apply_policy</span><span>학습 규칙으로 알림을 조용히 내리기</span></li>
+          <li><span class="k">9 escalate_hitl</span><span>남은 경고를 사람 승인 요청으로 올리기</span></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h2 style="font-size: 20px; margin-bottom: 12px">읽는 법 · 한계</h2>
+        <ul class="kv">
+          <li><span class="k">조용히 넘기는 것</span><span>오탈자·띄어쓰기·문장부호, 날짜·단위 표기 정리, 합의된 말투(한다↔합니다), 허용 동의어(즉시↔바로 등 사전)</span></li>
+          <li><span class="k">사람에게 묻는 것</span><span>누락된 수정, 부분 반영, 요청과 다른 수정, 지시 없는 삭제·추가·재작성, 수치·부정·반의어·고유명사 훼손, 사전에 없는 표현 다듬기</span></li>
+          <li><span class="k">의도적으로 안 하는 것</span><span>문서 작성·자동 수정·번역·요약. 검수 결과만 보고합니다.</span></li>
+          <li><span class="k">한계</span><span>한국어 규칙 기반이라 뜻의 미묘한 변화(암시·어조)는 사전에 잡히지 않습니다. 공백만 다른 치환(“지원기간→지원 기간”)은 지시로 해석하지 않습니다. 모든 판단은 결정적으로 재현되며 외부 LLM을 부르지 않습니다.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <span>수정 검수관 · Revision Guard — 2026 LangChain Personal Agent Hackathon 타산지석 1호. 브라우저 안에서 결정적으로 실행됩니다(서버·외부 호출 없음).</span>
+    <span><a href="https://github.com/changgi/revision-guard-agent">GitHub</a> · <a href="./BENCHMARK_REPORT.md">BENCHMARK_REPORT.md</a></span>
+  </div>
+</footer>
+
+<script type="module" src="./app/app.js"></script>
+</body>
+</html>
