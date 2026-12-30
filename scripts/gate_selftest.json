@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "_note": "게이트 결함 주입 자기시험 스펙 — revision-guard-agent. 게이트는 단위 시험(node --test — 수정본 검수 에이전트 — 빠진 수정·부탁 안 한 변경·학습 규칙). '결함이 있을 때 빨강 / 없을 때 초록'을 한 쌍으로 둔다. 실행: python3 scripts/gate_selftest.py (scripts/ 기준 ../ 가 저장소 뿌리).",
+  "root": "..",
+  "timeout": 180,
+  "cases": [
+    {
+      "id": "clean-tests",
+      "why": "망가뜨리지 않은 상태에서 단위 시험 전체가 초록인가",
+      "mutations": [],
+      "gate": "node --test",
+      "expect": {
+        "exit": "zero"
+      },
+      "timeout": 180
+    },
+    {
+      "id": "negation-count-zeroed",
+      "why": "부정 표현 횟수를 0으로 세게 되면(부정 뒤집힘 = meaning_damage 미탐) 단위 시험이 0이 아닌 코드로 멈추는가",
+      "mutations": [
+        {
+          "file": "engine/text.js",
+          "find": "    const m = t.split(w).length - 1;\n    out[w] = m;",
+          "replace": "    out[w] = 0;"
+        }
+      ],
+      "gate": "node --test",
+      "expect": {
+        "exit": "nonzero"
+      },
+      "timeout": 180
+    },
+    {
+      "id": "learning-gate-always-pass",
+      "why": "거절 이유 학습 규칙의 회귀 관문(미탐 0 · 오탐 감소)을 항상 통과로 바꾸면(차단돼야 할 규칙 활성화) 단위 시험이 멈추는가",
+      "mutations": [
+        {
+          "file": "engine/policy.js",
+          "find": "  const passed = misses === 0 && fpAfter < fpBefore;",
+          "replace": "  const passed = true;"
+        }
+      ],
+      "gate": "node --test",
+      "expect": {
+        "exit": "nonzero"
+      },
+      "timeout": 180
+    },
+    {
+      "id": "arrow-instruction-not-parsed",
+      "why": "수정 지시의 화살표(→) 해석을 빼면(지시를 지시로 읽지 못함) 단위 시험이 멈추는가",
+      "mutations": [
+        {
+          "file": "engine/guard.js",
+          "find": "  const arrow = raw.match(/^\\s*(.+?)\\s*(?:→|->|=>|⟶)\\s*(.+?)\\s*$/);",
+          "replace": "  const arrow = null;"
+        }
+      ],
+      "gate": "node --test",
+      "expect": {
+        "exit": "nonzero"
+      },
+      "timeout": 180
+    }
+  ]
+}
